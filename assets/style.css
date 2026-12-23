@@ -47,6 +47,11 @@ body {
     padding: 0
 }
 
+/* 避免 iOS 横屏自动放大字号 */
+html {
+    -webkit-text-size-adjust: 100%
+}
+
 body {
     background: var(--bg);
     color: var(--fg);
@@ -117,6 +122,8 @@ dp-toc::part(btn):hover {
 
 .article {
     flex: 1;
+    /* 允许收缩：正文用了 zoom，最小内容宽度会放大，窄屏下不设 0 会撑出横向滚动 */
+    min-width: 0
 }
 
 article {
@@ -147,6 +154,14 @@ article h3 {
 article h4 {
     font-size: 15px;
     margin: 20px 0 8px
+}
+
+/* 锚点跳转时留出吸顶工具条的高度，避免标题被挡住 */
+article h1,
+article h2,
+article h3,
+article h4 {
+    scroll-margin-top: 72px
 }
 
 article p {
@@ -459,11 +474,126 @@ mark {
     margin: 0 auto
 }
 
-/* 组件自身的响应式（侧栏/目录隐藏、工具条内边距）在 SHELL_CSS 里，
-   这里只留正文区域的调整。 */
+/* 组件自身的响应式（工具条内边距、目录隐藏、抽屉开关按钮）在 SHELL_CSS 里，
+   这里只留版面与正文区域的调整。 */
+
+/* 首页外层容器：桌面维持 60vw 居中，窄屏改为通栏 */
+.wrap {
+    width: 60vw;
+    margin: 0 auto
+}
+
+/* 移动端抽屉遮罩，由 dp-ui.js 注入到 body 末尾；桌面不显示 */
+.dp-nav-mask {
+    display: none
+}
+
+@media (max-width:1100px) {
+    .wrap {
+        width: min(92vw, 860px)
+    }
+}
+
+/* ---------------------------------------------- 移动端（≤820px） ---- */
 @media (max-width:820px) {
+
+    /* 侧栏改为抽屉：默认移出屏幕，body.nav-open 时滑入
+       （开关按钮在 dp-topbar 里，见 SHELL_CSS 的 .nav-toggle） */
+    dp-sidebar {
+        display: block;
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: min(86vw, 320px);
+        height: auto;
+        z-index: 60;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        background: var(--bg-soft);
+        border-right: 1px solid var(--line);
+        box-shadow: 0 0 28px rgba(0, 0, 0, .3);
+        transform: translateX(-102%);
+        transition: transform .25s ease
+    }
+
+    body.nav-open dp-sidebar {
+        transform: none
+    }
+
+    body.nav-open {
+        overflow: hidden
+    }
+
+    /* 抽屉遮罩，由 dp-ui.js 注入到 body 末尾 */
+    .dp-nav-mask {
+        position: fixed;
+        inset: 0;
+        z-index: 55;
+        display: none;
+        background: rgba(0, 0, 0, .42)
+    }
+
+    body.nav-open .dp-nav-mask {
+        display: block
+    }
+
+    .wrap {
+        width: auto;
+        margin: 0;
+        padding: 0 14px
+    }
+
     .content {
-        padding: 18px 16px 50px
+        padding: 14px 14px 50px;
+        gap: 0
+    }
+
+    /* 长链接、长路径不撑破屏幕 */
+    article {
+        overflow-wrap: break-word
+    }
+
+    article h1 {
+        font-size: 24px
+    }
+
+    article h2 {
+        font-size: 19px
+    }
+
+    article pre,
+    article table {
+        -webkit-overflow-scrolling: touch
+    }
+
+    .copy-btn {
+        padding: 7px 11px;
+        font-size: 12px;
+        opacity: .82
+    }
+
+    .pager-link {
+        padding: 11px 12px
+    }
+
+    .foot {
+        padding: 18px 0 34px
+    }
+
+    .cards {
+        grid-template-columns: repeat(auto-fill, minmax(min(255px, 100%), 1fr))
+    }
+}
+
+@media (max-width:480px) {
+    .cards {
+        gap: 9px
+    }
+
+    .card {
+        padding: 11px 12px
     }
 }
 
@@ -527,4 +657,15 @@ details[open] {
 details[open] summary {
     border-bottom: 1px solid #aaaaaa;
     margin-bottom: 0.5em;
+}
+
+/* 首页折叠块：移动端加大点击区、缩小块间距（写在这里以覆盖上面的基础规则） */
+@media (max-width:820px) {
+    details {
+        margin-bottom: .75em
+    }
+
+    summary {
+        padding: .6em .5em
+    }
 }

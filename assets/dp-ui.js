@@ -135,6 +135,9 @@
 .results a:hover{background:var(--accent-soft);text-decoration:none}
 .results .r-page{color:var(--fg-soft);font-size:11.5px;display:block}
 
+/* 移动端抽屉开关：桌面隐藏，侧栏在 ≤820px 变成抽屉（样式见 style.css） */
+.nav-toggle{display:none}
+
 /* ------------------------------------------------------------ dp-toc -- */
 :host(dp-toc){
   display:block;flex:0 0 210px;position:sticky;top:70px;
@@ -157,8 +160,19 @@
   :host(dp-toc){display:none}
 }
 @media (max-width:820px){
-  :host(dp-sidebar){display:none}
-  .topbar{padding:9px 14px}
+  .topbar{padding:8px 12px;gap:8px}
+  .nav-toggle{display:inline-flex;align-items:center;padding:6px 10px}
+  .search-wrap{flex:0 1 190px;margin-right:0}
+  .results{position:fixed;top:58px;left:12px;right:12px;max-height:70vh}
+  .nav a{padding:9px 10px;font-size:14px}
+  .nav-sub{margin-top:10px}
+  .pager{flex-direction:column;gap:10px;margin-top:28px}
+  .pager .ph{display:none}
+}
+@media (max-width:560px){
+  .crumb-box{display:none}
+  .search-wrap{flex:1 1 auto}
+  .search-wrap input{padding:7px 10px;font-size:14px}
 }
 `;
 
@@ -198,6 +212,7 @@
 </aside>`,
 
         topbar: `<div class="topbar">
+<button class="btn nav-toggle" part="btn" id="navToggle" type="button" aria-label="打开导航" aria-expanded="false">☰ 目录</button>
 <div class="crumb-box"><slot name="crumb"></slot></div>
 <div class="search-wrap">
 <input id="searchInput" type="text" placeholder="搜索全文标题 (Ctrl+K 聚焦)" aria-label="搜索文档">
@@ -285,8 +300,49 @@
         connectedCallback() {
             renderOnce(this, '_dpReady', () => {
                 const sr = openShadow(this, TPL.topbar);
+                this._initNav(sr);
                 this._initTheme(sr);
                 this._initSearch(sr);
+            });
+        }
+
+        /* 移动端：左上角按钮把 dp-sidebar 拉成抽屉（样式在 style.css 的 ≤820px 段） */
+        _initNav(sr) {
+            const btn = sr.getElementById('navToggle');
+            const side = document.querySelector('dp-sidebar');
+            if (!btn) { return; }
+            /* 首页没有侧栏，不需要入口 */
+            if (!side) { btn.remove(); return; }
+
+            const mask = node('div', 'dp-nav-mask');
+            document.body.appendChild(mask);
+
+            const set = (open) => {
+                document.body.classList.toggle('nav-open', open);
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+
+            btn.addEventListener('click', () => {
+                set(!document.body.classList.contains('nav-open'));
+            });
+            mask.addEventListener('click', () => set(false));
+
+            /* 点击抽屉内链接（含锚点）后收起；链接在 shadow 里，
+               e.target 会被重定向成宿主，必须走 composedPath */
+            side.addEventListener('click', (e) => {
+                const path = e.composedPath ? e.composedPath() : [];
+                for (let i = 0; i < path.length; i++) {
+                    if (path[i].tagName === 'A') { set(false); return; }
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { set(false); }
+            });
+
+            /* 转回桌面宽度时收掉抽屉，避免 body 仍处于 overflow:hidden */
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 820) { set(false); }
             });
         }
 
